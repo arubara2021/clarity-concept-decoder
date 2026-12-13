@@ -2,7 +2,7 @@
 
 Clarity turns dense text into a structured mental model for a chosen audience, streams the result into four cards and an interactive concept graph, stores every decode in the browser, and lets the user publish one decode as a revocable link.
 
-This document is the technical deep dive. It is written for someone reading the code — a reviewer, a future maintainer, or the author six months from now — and it assumes the README has been skimmed and the ADRs are available. It covers the shape of the system end to end: the three planes, the decode pipeline, the streaming protocol, the state machine, the data model, the prompt architecture, the security model, the recovery behaviour, and what was deliberately left out.
+This document is the technical deep dive. It is written for someone reading the code â€” a reviewer, a future maintainer, or the author six months from now â€” and it assumes the README has been skimmed and the ADRs are available. It covers the shape of the system end to end: the three planes, the decode pipeline, the streaming protocol, the state machine, the data model, the prompt architecture, the security model, the recovery behaviour, and what was deliberately left out.
 
 - For *what the product is*, see [`README.md`](./README.md).
 - For *why the major decisions were made*, see [`docs/decisions/`](./docs/decisions/README.md).
@@ -51,7 +51,7 @@ This document is the technical deep dive. It is written for someone reading the 
 
 Clarity is split across three execution contexts with strictly drawn boundaries. Every arrow between them is a network boundary except one (IndexedDB writes stay on the client). The diagram below shows every boundary at once.
 
-![System Overview — three planes and every cross-plane arrow](./docs/diagrams/system-overview.svg)
+![System Overview â€” three planes and every cross-plane arrow](./docs/diagrams/system-overview.svg)
 
 ### Browser plane
 
@@ -60,21 +60,21 @@ Runs React 19 inside the Next.js App Router. Owns all interactive state, all vis
 - **Zustand store** (`lib/store.ts`) holds the current source text, audience, four section results, per-card states, per-section errors, the concept graph, the decode flag, the stale flag, the global error, the current decode id, and the overlay flags. It is the single source of truth for the UI.
 - **SSE parser** (`lib/use-decode-stream.ts`) consumes the stream from `/api/decode` and dispatches events into the store. It batches token appends with `requestAnimationFrame` so React is not forced to re-render on every token.
 - **Dexie/IndexedDB** (`lib/local-store.ts`) is the source of truth for the user's library. Every completed decode is written here. It also holds the session identity used for the share limit.
-- **`localStorage`** holds four small keys: `clarity.session.id` (nanoid(16) — share identity), `clarity.rate-budget.v1` (`{ windowStart, count }`), `clarity-theme` (`system | light | dark`), and `clarity.library.view` (`grid | list`).
+- **`localStorage`** holds four small keys: `clarity.session.id` (nanoid(16) â€” share identity), `clarity.rate-budget.v1` (`{ windowStart, count }`), `clarity-theme` (`system | light | dark`), and `clarity.library.view` (`grid | list`).
 - **PDF.js worker** (`components/decode/source-composer.tsx`) parses PDFs on the client, in a Web Worker, never touching the network.
 
 Every file in this plane is a client module. None of them import anything from `lib/share-store.ts` or from the server-only side of `app/api/`.
 
 ### Next.js route handler plane
 
-Runs on Vercel in the Node runtime. Exists for exactly five reasons — operations the browser cannot do safely or legally.
+Runs on Vercel in the Node runtime. Exists for exactly five reasons â€” operations the browser cannot do safely or legally.
 
 | Route | Purpose | Network out? |
 |---|---|---|
 | `POST /api/decode` | Stream 4 sections + graph from Gemini | Gemini |
 | `POST /api/retry-section` | Regenerate one section | Gemini |
 | `POST /api/fetch-url` | Fetch and extract readable text from public HTML | The target URL |
-| `POST /api/share` · `HEAD /api/share` | Create / count shared decodes | Neon |
+| `POST /api/share` Â· `HEAD /api/share` | Create / count shared decodes | Neon |
 | `POST /api/share/[id]/revoke` | Delete a shared decode with its token | Neon |
 
 Route handler rules, enforced by convention and by file layout:
@@ -91,7 +91,7 @@ Two external services, both on free tiers, both optional from the user's point o
 - **Gemini** (via `@ai-sdk/google` on top of the Vercel AI SDK) provides `streamText` for the four sections and `generateObject` for the concept graph. The model name comes from `GEMINI_MODEL`; the API key from `GEMINI_API_KEY` or `GOOGLE_API_KEY`. `lib/ai.ts` caches the provider instance per process.
 - **Neon Postgres** (via `@neondatabase/serverless`) holds one row per shared decode. If `DATABASE_URL` is absent, `lib/share-store.ts` throws, the share routes return `503`, and the share UI is hidden. Everything else keeps working.
 
-There is no auth provider, no analytics, no error tracking, no payment processor, and no CDN beyond Vercel's built-in edge network. This is by design — see [`0001`](./docs/decisions/0001-local-first-with-cloud-share.md).
+There is no auth provider, no analytics, no error tracking, no payment processor, and no CDN beyond Vercel's built-in edge network. This is by design â€” see [`0001`](./docs/decisions/0001-local-first-with-cloud-share.md).
 
 ---
 
@@ -99,7 +99,7 @@ There is no auth provider, no analytics, no error tracking, no payment processor
 
 One click on the Decode button triggers a sequence that touches all three planes. The diagram below is the full sequence with every transition labeled.
 
-![Decode sequence — user click through IndexedDB persistence](./docs/diagrams/decode-sequence.svg)
+![Decode sequence â€” user click through IndexedDB persistence](./docs/diagrams/decode-sequence.svg)
 
 The pipeline, step by step:
 
@@ -109,7 +109,7 @@ The pipeline, step by step:
 4. **`POST /api/decode`** with `{ text, audience }` in JSON.
 5. **Server-side validation.** `decodeRequestSchema.safeParse(body)` in `app/api/decode/route.ts`. Also checks `text.length > MAX_SOURCE_CHARS` (60,000) before parsing so the specific "too long" message can be returned. Any failure returns `400 application/json`; the client's `runDecode` reads the `error` field and puts it in `globalError`.
 6. **Model setup.** `getGeminiModel()` in `lib/ai.ts` reads env, throws if either key is missing. The route catches the throw, emits `global-error`, closes the stream. No further work is attempted.
-7. **The section loop.** Four sections streamed sequentially, never in parallel — `tldr → analogy → jargon → takeaway`. For each section:
+7. **The section loop.** Four sections streamed sequentially, never in parallel â€” `tldr â†’ analogy â†’ jargon â†’ takeaway`. For each section:
    - Emit `section-start` with the section name.
    - Call `streamText` with a system prompt from `buildSectionPrompt(audience, section, text)` and a constant user prompt (`"Decode the source-grounded section now."`).
    - Iterate `result.textStream`, emitting one `token` event per delta.
@@ -117,11 +117,11 @@ The pipeline, step by step:
    - On throw, emit `section-error` with the calm generic message and continue to the next section.
 8. **Graph generation.** After all four sections, `generateObject` with `graphSchema` and `buildGraphPrompt(text)`. On success, emit `graph` with `{ nodes, edges }`. On throw, emit `graph-error`. Either way the four completed sections stay on screen.
 9. **Done.** Emit `done`, close the stream.
-10. **Client consumes events.** `readSse` in `lib/use-decode-stream.ts` parses each SSE block, dispatches to the store: `token` → `bufferToken(section, text)`, `section-complete` → `flushNow()` then `store.completeSection(section)`, `section-error` → `flushNow()` then `store.failSection(section, message)`, `graph` → `flushNow()` then `store.setGraph(graph)`, `graph-error` → `flushNow()` then `store.failGraph(message)`, `global-error` → `flushNow()` then `store.failDecode(message)` and early return, `done` → `flushNow()` then `store.finishDecode()`.
+10. **Client consumes events.** `readSse` in `lib/use-decode-stream.ts` parses each SSE block, dispatches to the store: `token` â†’ `bufferToken(section, text)`, `section-complete` â†’ `flushNow()` then `store.completeSection(section)`, `section-error` â†’ `flushNow()` then `store.failSection(section, message)`, `graph` â†’ `flushNow()` then `store.setGraph(graph)`, `graph-error` â†’ `flushNow()` then `store.failGraph(message)`, `global-error` â†’ `flushNow()` then `store.failDecode(message)` and early return, `done` â†’ `flushNow()` then `store.finishDecode()`.
 11. **Persist.** After the loop ends successfully, `persistDecode` calls `createLocalDecode` in `lib/local-store.ts`, which writes to Dexie and returns the created entry with its `nanoid(16)` id. The id is stored via `store.setCurrentDecodeId(savedId)`.
 12. **Navigate.** `handleDecode` in `app/decode/page.tsx` sees `result.ok` with a valid `id` and calls `router.push(/r/${id})`, moving to the reading view.
 
-If the client-side stream throws (network, parse error, unexpected shape), the catch block emits no server event but writes `globalError = "The decoder is unavailable."` to the store and returns `{ ok: false, reason: "network-error" }`. Completed cards are preserved — the store is never cleared on failure.
+If the client-side stream throws (network, parse error, unexpected shape), the catch block emits no server event but writes `globalError = "The decoder is unavailable."` to the store and returns `{ ok: false, reason: "network-error" }`. Completed cards are preserved â€” the store is never cleared on failure.
 
 ---
 
@@ -179,37 +179,37 @@ The `X-Accel-Buffering: no` header is the one that matters. Vercel sits behind a
 
 ### Client-side batching
 
-The client does not call `store.appendToken` on every `token` event. `bufferToken(section, text)` accumulates into a per-section buffer (`buffersRef.current[section] += text`) and schedules one flush per animation frame. The flush calls `store.appendTokens(buffers)` with all buffered text at once. This is the difference between a smooth type-in effect and a stuttering one — at 30+ tokens per second, per-event `setState` calls would overwhelm React's scheduler.
+The client does not call `store.appendToken` on every `token` event. `bufferToken(section, text)` accumulates into a per-section buffer (`buffersRef.current[section] += text`) and schedules one flush per animation frame. The flush calls `store.appendTokens(buffers)` with all buffered text at once. This is the difference between a smooth type-in effect and a stuttering one â€” at 30+ tokens per second, per-event `setState` calls would overwhelm React's scheduler.
 
-If `document.hidden` is true (tab is backgrounded), the flush falls back to `setTimeout(…, 32)` because `requestAnimationFrame` is throttled in background tabs.
+If `document.hidden` is true (tab is backgrounded), the flush falls back to `setTimeout(â€¦, 32)` because `requestAnimationFrame` is throttled in background tabs.
 
 ---
 
 ## 4. The card state machine
 
-Each of the four result cards moves through five states. The transitions are driven entirely by explicit store actions — nothing is inferred from the rendered output.
+Each of the four result cards moves through five states. The transitions are driven entirely by explicit store actions â€” nothing is inferred from the rendered output.
 
-![Card lifecycle — five states, six transitions](./docs/diagrams/state-machine.svg)
+![Card lifecycle â€” five states, six transitions](./docs/diagrams/state-machine.svg)
 
 | State | Meaning | Rendered as |
 |---|---|---|
 | `empty` | Pre-decode, or cleared | Skeleton (breathing placeholder) |
-| `skeleton` | Implicit display state — store is still `empty` | Skeleton |
+| `skeleton` | Implicit display state â€” store is still `empty` | Skeleton |
 | `streaming` | Tokens have started arriving but the section is not done | Content + pulsing caret + reserved height |
 | `complete` | `section-complete` received | Full content, no reserved height, citations active |
 | `error` | `section-error` received | Recovery card with `Retry this section` and (if any sibling is complete) `Retry full decode` |
 
 The store field is `cardStates: Record<DecodeSection, CardState>` in `lib/store.ts`. The actions that mutate it:
 
-- `startDecode()` → all four cards to `empty`, clears errors and graph.
-- `appendTokens(batch)` → all sections in the batch to `streaming`.
-- `completeSection(section)` → `complete`, and removes any stale error for that section.
-- `failSection(section, message)` → `error` + records the message.
-- `retrySection(section)` → empties the section text, moves it back to `streaming`, clears its error, sets `isDecoding: true`.
-- `resetResults()` → all four cards back to `empty`, everything cleared.
-- `loadDecode(payload)` → all four cards set to `complete` and populated from the loaded decode.
+- `startDecode()` â†’ all four cards to `empty`, clears errors and graph.
+- `appendTokens(batch)` â†’ all sections in the batch to `streaming`.
+- `completeSection(section)` â†’ `complete`, and removes any stale error for that section.
+- `failSection(section, message)` â†’ `error` + records the message.
+- `retrySection(section)` â†’ empties the section text, moves it back to `streaming`, clears its error, sets `isDecoding: true`.
+- `resetResults()` â†’ all four cards back to `empty`, everything cleared.
+- `loadDecode(payload)` â†’ all four cards set to `complete` and populated from the loaded decode.
 
-Because the store is the only source of truth, a mid-stream `section-error` on `jargon` leaves `tldr` and `analogy` in `complete`, `jargon` in `error`, and `takeaway` in `empty`. The user sees two finished cards, one retry card, and one skeleton — never a flash of empty.
+Because the store is the only source of truth, a mid-stream `section-error` on `jargon` leaves `tldr` and `analogy` in `complete`, `jargon` in `error`, and `takeaway` in `empty`. The user sees two finished cards, one retry card, and one skeleton â€” never a flash of empty.
 
 A subtle but important point: `skeleton` is **not** a persisted state. It is a display state. A card is in `empty` or `streaming` and renders a skeleton when its current text length is zero. This means a page reload during a decode leaves cards in `empty` (loading never completed), and there is no inconsistent "stuck in skeleton" state to recover from.
 
@@ -219,7 +219,7 @@ A subtle but important point: `skeleton` is **not** a persisted state. It is a d
 
 Two persistence layers, one bridge between them.
 
-![Data model — IndexedDB and Neon, one arrow](./docs/diagrams/data-model.svg)
+![Data model â€” IndexedDB and Neon, one arrow](./docs/diagrams/data-model.svg)
 
 ### Browser (source of truth)
 
@@ -230,7 +230,7 @@ type LocalDecode = {
   id: string;              // nanoid(16)
   createdAt: number;       // epoch ms
   title: string;           // first 60 chars of source, editable
-  text: string;            // ≤ 60,000 chars
+  text: string;            // â‰¤ 60,000 chars
   audience: Audience;      // "Student" | "Executive" | "Developer (Non-ML)"
   sections: Sections;      // { tldr, analogy, jargon, takeaway }
   graph: ConceptGraph | null;
@@ -240,10 +240,10 @@ type LocalDecode = {
 
 `localStorage` holds four keys, all small and non-sensitive:
 
-- `clarity.session.id` — `nanoid(16)` used for the share limit. Never displayed, never exported.
-- `clarity.rate-budget.v1` — `{ windowStart: number, count: number }`, rolls forward on every read when the window has expired.
-- `clarity-theme` — set by `next-themes` (`system | light | dark`).
-- `clarity.library.view` — `grid | list`, restores the library view across visits.
+- `clarity.session.id` â€” `nanoid(16)` used for the share limit. Never displayed, never exported.
+- `clarity.rate-budget.v1` â€” `{ windowStart: number, count: number }`, rolls forward on every read when the window has expired.
+- `clarity-theme` â€” set by `next-themes` (`system | light | dark`).
+- `clarity.library.view` â€” `grid | list`, restores the library view across visits.
 
 ### Cloud (share-only)
 
@@ -260,7 +260,7 @@ CREATE TABLE shared_decodes (
 );
 ```
 
-`payload` holds the entire decode as JSON: `{ text, audience, sections, graph }`. The column is JSONB rather than typed columns for one reason — the shape of a decode is more likely to evolve (a fifth section, a new graph field) than the shape of the table, and a JSONB payload lets that evolution happen without a migration.
+`payload` holds the entire decode as JSON: `{ text, audience, sections, graph }`. The column is JSONB rather than typed columns for one reason â€” the shape of a decode is more likely to evolve (a fifth section, a new graph field) than the shape of the table, and a JSONB payload lets that evolution happen without a migration.
 
 `delete_token_hash` holds `sha256(deleteToken)`. The plaintext token is returned to the client exactly once, at creation time, and never appears in a database read. See [`0004`](./docs/decisions/0004-revocable-hashed-share-tokens.md).
 
@@ -277,20 +277,20 @@ There is exactly one path from cloud to browser: a stranger opens `GET /s/[id]`.
 Every section prompt is assembled from five blocks, in a fixed order, by `buildSectionPrompt` in `lib/prompts.ts`.
 
 ```
-<role>        What the model is — one sentence
-<audience>    Which contract applies — one of three
+<role>        What the model is â€” one sentence
+<audience>    Which contract applies â€” one of three
 <source>      Paragraph-numbered, budget-capped, untrusted
 <task>        Section instruction + format constraint
 <constraints> Grounding, citation rule, injection defence, format ceilings
 ```
 
-The blocks are concatenated with `\n` and sent as the `system` message. The `user` message is a single constant: `"Decode the source-grounded section now."` The source text is never in the user message — it is always inside the system prompt's `<source>` block, wrapped in an explicit untrusted-input boundary.
+The blocks are concatenated with `\n` and sent as the `system` message. The `user` message is a single constant: `"Decode the source-grounded section now."` The source text is never in the user message â€” it is always inside the system prompt's `<source>` block, wrapped in an explicit untrusted-input boundary.
 
 ### Paragraph numbering
 
 Before the source is inserted, `numberSourceParagraphs` splits on `/\n\s*\n/`, drops empties, and prefixes each block with `[P1]`, `[P2]`, and so on. The paragraph budget is capped at `MAX_PROMPT_SOURCE_CHARS = 48,000`. If paragraphs are dropped, the source block ends with a note telling the model to cite only the paragraphs shown.
 
-The frontend mirrors this numbering exactly — `components/decode/source-bar.tsx` splits the source the same way and renders each paragraph with `id="src-p-N"`. When a citation chip for `[p3]` is clicked, the panel opens and `document.getElementById("src-p-3")` is scrolled into view with a 1.4-second highlight flash.
+The frontend mirrors this numbering exactly â€” `components/decode/source-bar.tsx` splits the source the same way and renders each paragraph with `id="src-p-N"`. When a citation chip for `[p3]` is clicked, the panel opens and `document.getElementById("src-p-3")` is scrolled into view with a 1.4-second highlight flash.
 
 ### The three audience contracts
 
@@ -310,10 +310,10 @@ Each section has a hard ceiling that prevents the model from drifting into essay
 
 | Section | Constraint |
 |---|---|
-| `tldr` | ≤ 25 words. One sentence. Start directly. No preamble. |
-| `analogy` | 2–4 sentences. One analogy. From the reader's domain, not the source's. |
-| `jargon` | 3–7 `term -> translation` pairs. No prose. No citations. Copy terms exactly. |
-| `takeaway` | ≤ 20 words. One sentence. Start directly. No preamble. |
+| `tldr` | â‰¤ 25 words. One sentence. Start directly. No preamble. |
+| `analogy` | 2â€“4 sentences. One analogy. From the reader's domain, not the source's. |
+| `jargon` | 3â€“7 `term -> translation` pairs. No prose. No citations. Copy terms exactly. |
+| `takeaway` | â‰¤ 20 words. One sentence. Start directly. No preamble. |
 
 The ceilings matter more than they look. Without them, the model pads. With them, it commits to the section's actual job.
 
@@ -322,7 +322,7 @@ The ceilings matter more than they look. Without them, the model pads. With them
 `citationInstruction` is a single paragraph that tells the model:
 
 - Append `[pN]` at the end of a sentence or clause when that claim traces to paragraph N.
-- Use lowercase `p` — never `P`.
+- Use lowercase `p` â€” never `P`.
 - Only cite a paragraph that directly supports the claim.
 - If no single paragraph supports it, append nothing.
 - Never explain the markers.
@@ -335,13 +335,13 @@ The interaction between the prompt rule and the parser is a partnership. The mod
 
 `buildGraphPrompt` is separate from the section prompts and has a different discipline:
 
-- Extract 4–12 central concepts. Prefer names that appear literally in the source.
-- Do not include the artifact the source introduces as a node — a paper's proposed method is the *subject*, not a concept within it.
-- Every edge references existing node IDs and carries a 1–3 word label.
+- Extract 4â€“12 central concepts. Prefer names that appear literally in the source.
+- Do not include the artifact the source introduces as a node â€” a paper's proposed method is the *subject*, not a concept within it.
+- Every edge references existing node IDs and carries a 1â€“3 word label.
 - Direction goes from cause to effect, general to specific, or source to target.
 - If the source has no meaningful relationships, return empty arrays.
 
-The Zod schema `graphSchema` enforces the shape after the model responds: nodes capped at 24, edges at 36, every edge's `source` and `target` must exist in the nodes list (via `superRefine`). A malformed response fails the schema and emits `graph-error` — the four sections are never affected.
+The Zod schema `graphSchema` enforces the shape after the model responds: nodes capped at 24, edges at 36, every edge's `source` and `target` must exist in the nodes list (via `superRefine`). A malformed response fails the schema and emits `graph-error` â€” the four sections are never affected.
 
 ---
 
@@ -351,11 +351,11 @@ Three surfaces need protection: the Gemini API key, the URL fetch route, and the
 
 ### The API key
 
-`GEMINI_API_KEY` (or `GOOGLE_API_KEY`) lives only on the server. `lib/ai.ts` reads it from `process.env` and throws a clear error when it is missing. The client bundle never imports `lib/ai.ts` — it is imported only by `app/api/decode/route.ts`, `app/api/retry-section/route.ts`, and `tests/backend.test.ts`. `.env` is gitignored; `.env.example` contains names and placeholders only.
+`GEMINI_API_KEY` (or `GOOGLE_API_KEY`) lives only on the server. `lib/ai.ts` reads it from `process.env` and throws a clear error when it is missing. The client bundle never imports `lib/ai.ts` â€” it is imported only by `app/api/decode/route.ts`, `app/api/retry-section/route.ts`, and `tests/backend.test.ts`. `.env` is gitignored; `.env.example` contains names and placeholders only.
 
 ### The URL fetch route
 
-`POST /api/fetch-url` accepts a URL and returns readable text. A naive implementation is a server-side request forgery (SSRF) vector — the route could be coerced into fetching `http://169.254.169.254/` (AWS metadata) or `http://10.0.0.1/` (internal network). `lib/safe-url.ts` defends on six fronts:
+`POST /api/fetch-url` accepts a URL and returns readable text. A naive implementation is a server-side request forgery (SSRF) vector â€” the route could be coerced into fetching `http://169.254.169.254/` (AWS metadata) or `http://10.0.0.1/` (internal network). `lib/safe-url.ts` defends on six fronts:
 
 1. **Protocol allowlist.** Only `http:` and `https:`. No `file:`, no `ftp:`, no `data:`.
 2. **Credential rejection.** URLs with `user:pass@host` are refused.
@@ -368,13 +368,13 @@ The route also refuses non-HTML content types and requires an `Accept` header th
 
 ### The share database
 
-Every row is validated before insert: `shareRequestSchema` in `lib/validation.ts` enforces a 8–64 character identity matching `[A-Za-z0-9_-]+`, a non-empty `text` under `MAX_SOURCE_CHARS`, a valid `audience`, sections under `MAX_SECTION_CHARS`, and a graph matching `graphSchema.nullable()`. The database enforces one row per `id` (primary key, retried up to 3 times on collision) and stores only the SHA-256 hash of the delete token, never its plaintext.
+Every row is validated before insert: `shareRequestSchema` in `lib/validation.ts` enforces a 8â€“64 character identity matching `[A-Za-z0-9_-]+`, a non-empty `text` under `MAX_SOURCE_CHARS`, a valid `audience`, sections under `MAX_SECTION_CHARS`, and a graph matching `graphSchema.nullable()`. The database enforces one row per `id` (primary key, retried up to 3 times on collision) and stores only the SHA-256 hash of the delete token, never its plaintext.
 
-Revocation is a `DELETE … WHERE id = $1 AND delete_token_hash = $2` — if the hash does not match, the row is not touched. `RETURNING id` distinguishes "deleted" from "nothing matched," and a follow-up `SELECT 1` on failure tells the route whether to return `403` (wrong token) or `404` (no such share).
+Revocation is a `DELETE â€¦ WHERE id = $1 AND delete_token_hash = $2` â€” if the hash does not match, the row is not touched. `RETURNING id` distinguishes "deleted" from "nothing matched," and a follow-up `SELECT 1` on failure tells the route whether to return `403` (wrong token) or `404` (no such share).
 
 ### The local-first boundary
 
-Everything in the browser is the user's. `lib/local-store.ts` is never imported by a server route. `lib/share-store.ts` is never imported by a client component. The two modules do not share a type beyond `LocalDecode`, `ShareMeta`, and `Decode`, which live in `lib/types.ts` — a file with no runtime dependencies.
+Everything in the browser is the user's. `lib/local-store.ts` is never imported by a server route. `lib/share-store.ts` is never imported by a client component. The two modules do not share a type beyond `LocalDecode`, `ShareMeta`, and `Decode`, which live in `lib/types.ts` â€” a file with no runtime dependencies.
 
 This is the security property that matters most. The default path never sends the source text to a server. The only server calls are model streaming (which the user initiates by clicking Decode), URL extraction (which the user initiates by pasting a URL), and sharing (which the user initiates by clicking Share). Every one is explicit and every one is user-triggered.
 
@@ -389,7 +389,7 @@ The system fails at many points. The rules for handling each are below.
 | Empty or invalid request body | Zod rejects, `400` with error string | Displays the message inline near the Decode button | Fix input, try again |
 | Source text > 60,000 chars | Route checks length before Zod, `400` with the limit | Displays the message | Trim source |
 | Gemini not configured | `global-error` event emitted, stream closes | `globalError` set, cards stay empty | Fix env, reload |
-| Slow upstream | Skeletons render, button shows `Decoding…` | Source textarea dims, still editable | Wait, or wait for timeout |
+| Slow upstream | Skeletons render, button shows `Decodingâ€¦` | Source textarea dims, still editable | Wait, or wait for timeout |
 | Provider stream breaks mid-section | `section-error` for that section only | Completed cards preserved, failed card becomes retry card | `Retry this section` |
 | Second retry fails | `section-error` emitted again | Error card now offers `Retry full decode` | `Retry full decode` restarts from `startDecode` |
 | Provider unavailable before any token | `global-error` | Single centered error state, source and audience preserved | `Try again` |
@@ -398,11 +398,11 @@ The system fails at many points. The rules for handling each are below.
 | Per-browser budget exhausted | No server call is made | Decode button disabled with reset time | Wait, or `Reset budget` in Settings |
 | PDF too large (> 20 MB) | No server call | Inline error near file picker | Paste the relevant section instead |
 | PDF has no extractable text (scanned) | No server call | Inline error explains OCR is not supported | Paste the text manually |
-| Malformed graph JSON | `graphSchema.safeParse` fails, `graph-error` | Four cards still visible, `No concept relationships found` state under them | Retry section is unavailable for graph — a new decode retries graph |
+| Malformed graph JSON | `graphSchema.safeParse` fails, `graph-error` | Four cards still visible, `No concept relationships found` state under them | Retry section is unavailable for graph â€” a new decode retries graph |
 | Share limit reached (10/browser) | `429`, error body | Share dialog shows the message | Revoke an existing share |
 | Neon unavailable | Share routes throw, `503` | Error state in share dialog | Everything else still works |
 | `DATABASE_URL` not set | Share routes return `503` | Share action hidden in the UI | Deploy with the env set |
-| Malformed SSE from server | Client parser returns `null` for the block, skip | Silent — no visible failure unless `done` never arrives, then `network-error` | Retry decode |
+| Malformed SSE from server | Client parser returns `null` for the block, skip | Silent â€” no visible failure unless `done` never arrives, then `network-error` | Retry decode |
 
 Three principles underlie this table:
 
@@ -489,19 +489,18 @@ tests/
 docs/
   diagrams/                The four SVGs embedded above
   decisions/               ADR series + this document's rationale links
-  evidence/                Build log, submission, learner profile
   planning/                Original PRD, spec, scope
 ```
 
-Shared types live in `lib/types.ts` — a file with no runtime dependencies, imported by both client and server code. The only other cross-plane contact is the SSE protocol itself: the event payloads are typed on both sides in `lib/use-decode-stream.ts` (`SseEvent`) and shape-checked in `app/api/decode/route.ts` (the `sseEvent` helper). The two sides are kept in sync by tests, not by a code generation step.
+Shared types live in `lib/types.ts` â€” a file with no runtime dependencies, imported by both client and server code. The only other cross-plane contact is the SSE protocol itself: the event payloads are typed on both sides in `lib/use-decode-stream.ts` (`SseEvent`) and shape-checked in `app/api/decode/route.ts` (the `sseEvent` helper). The two sides are kept in sync by tests, not by a code generation step.
 
 ---
 
 ## Further reading
 
-- [`README.md`](./README.md) — the front door, product overview, quickstart.
-- [`docs/decisions/`](./docs/decisions/README.md) — the five ADRs that shaped this architecture.
-- [`docs/decisions/00-upgrade-plan.md`](./docs/decisions/00-upgrade-plan.md) — the full reasoning trail from demo to product.
-- [`docs/planning/spec.md`](./docs/planning/spec.md) — the original technical spec.
-- [`docs/planning/prd.md`](./docs/planning/prd.md) — the original product requirements.
-- [`docs/planning/scope.md`](./docs/planning/scope.md) — the MVP boundaries and explicit non-goals.
+- [`README.md`](./README.md) â€” the front door, product overview, quickstart.
+- [`docs/decisions/`](./docs/decisions/README.md) â€” the five ADRs that shaped this architecture.
+- [`docs/decisions/00-upgrade-plan.md`](./docs/decisions/00-upgrade-plan.md) â€” the full reasoning trail from demo to product.
+- [`docs/planning/spec.md`](./docs/planning/spec.md) â€” the original technical spec.
+- [`docs/planning/prd.md`](./docs/planning/prd.md) â€” the original product requirements.
+- [`docs/planning/scope.md`](./docs/planning/scope.md) â€” the MVP boundaries and explicit non-goals.
