@@ -171,7 +171,7 @@ Full reasoning on what was deferred and why: [`ARCHITECTURE.md Â§ Tradeoffs`](
 
 ## License
 
-MIT â€” see [`LICENSE`](./LICENSE).
+MIT  see [`LICENSE`](./LICENSE).
 
 ---
 
