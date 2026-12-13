@@ -20,11 +20,7 @@
 
 Clarity is a local-first concept decoder. Paste dense text, drop a PDF, or link a public article, and it rebuilds the material into four structured sections â€” a TL;DR, an analogy drawn from your world, a jargon buster, and one takeaway â€” plus an interactive concept graph. Every claim carries a paragraph citation that jumps to the exact source line.
 
-<!-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-<!--  TODO: replace with a real demo GIF (â‰¤10 s loop) or video link.      -->
-<!-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
 
-> ** Demo:** _(GIF placeholder â€” decode transition: source dims, signature line draws across the results panel, four cards rise into place while tokens stream in.)_
 
 ---
 
@@ -179,6 +175,3 @@ MIT â€” see [`LICENSE`](./LICENSE).
 
 ---
 
-<p align="center">
-  <sub>Built for Devpost Build With AI: Basics â€” October 2026</sub>
-</p>
