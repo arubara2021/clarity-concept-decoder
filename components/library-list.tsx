@@ -404,7 +404,7 @@ export function LibraryList({ decodes }: LibraryListProps) {
                             className="flex flex-wrap items-center justify-between gap-3 border-[var(--accent)] bg-[var(--accent-tint)]"
                         >
                             <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="amber" dot>
+                                <Badge variant="neutral" dot>
                                     {selected.size} selected
                                 </Badge>
                                 <Button variant="ghost" size="sm" onClick={toggleAllVisible}>
@@ -659,7 +659,7 @@ function LibraryItem({
                                 {selectionButton}
                                 <Badge variant="neutral">{entry.audience}</Badge>
                                 {entry.share ? (
-                                    <Badge variant="amber" dot>
+                                    <Badge variant="neutral" dot>
                                         Shared
                                     </Badge>
                                 ) : null}
@@ -695,7 +695,7 @@ function LibraryItem({
                         <div className="hidden items-center gap-2 md:flex">
                             <Badge variant="neutral">{entry.audience}</Badge>
                             {entry.share ? (
-                                <Badge variant="amber" dot>
+                                <Badge variant="neutral" dot>
                                     Shared
                                 </Badge>
                             ) : null}

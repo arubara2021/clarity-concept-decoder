@@ -13,19 +13,27 @@
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind-v4-000000?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind" /></a>
   <a href="https://ai-sdk.dev"><img src="https://img.shields.io/badge/Vercel_AI_SDK-Gemini-000000?style=flat-square" alt="Vercel AI SDK" /></a>
   <a href="https://dexie.org"><img src="https://img.shields.io/badge/Storage-Dexie_IndexedDB-000000?style=flat-square" alt="Dexie" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-000000?style=flat-square" alt="MIT" /></a>
 </p>
 
 ---
 
-Clarity is a local-first concept decoder. Paste dense text, drop a PDF, or extract a URL, and it rebuilds the material into four structured sections — a TL;DR, an analogy drawn from your world, a jargon buster, and one takeaway — plus an interactive concept graph. Every claim carries a paragraph citation that jumps to the exact source line.
+Clarity is a local-first concept decoder. Paste dense text, drop a PDF, or link a public article, and it rebuilds the material into four structured sections — a TL;DR, an analogy drawn from your world, a jargon buster, and one takeaway — plus an interactive concept graph. Every claim carries a paragraph citation that jumps to the exact source line.
 
-Built for the **Devpost Build With AI: Basics** hackathon using the Devpost Learn Skill Pack.
+Built for the **Devpost Build With AI: Basics** hackathon, October 2026.
+
+<!-- ──────────────────────────────────────────────────────────────────── -->
+<!--  TODO: replace with a real demo GIF (≤10 s loop) or video link.      -->
+<!--  The shot list for the recording lives in docs/evidence/submission.   -->
+<!-- ──────────────────────────────────────────────────────────────────── -->
+
+> **▶ Demo:** _(GIF placeholder — decode transition: source dims, signature line draws across the results panel, four cards rise into place while tokens stream in.)_
 
 ---
 
 ## Why it exists
 
-Dense text is written for people who already understand it. Summaries collapse the structure and lose the reasoning. Clarity keeps the structure and changes only the framing. The audience you choose is a contract, not a tone slider:
+Dense text is written for people who already understand it. Summarizers collapse the structure and lose the reasoning. Clarity keeps the structure and changes only the framing. The audience you choose is a contract, not a tone slider:
 
 | Audience | Assumes | Explains |
 |---|---|---|
@@ -33,135 +41,74 @@ Dense text is written for people who already understand it. Summaries collapse t
 | **Executive** | Business literacy, no technical depth | So what and what to do, outcome over mechanism |
 | **Developer (Non-ML)** | Software fluency, not ML fluency | How it works, analogies from systems and data |
 
----
-
-## Flow
-
-```mermaid
-flowchart LR
-    A[Paste text / PDF / URL] --> B[Choose audience]
-    B --> C[Decode]
-    C --> D[4 sections stream via SSE]
-    C --> E[Concept graph]
-    D --> F[(Local library - IndexedDB)]
-    E --> F
-    F --> G{Share?}
-    G -- No --> H[Stays on device]
-    G -- Yes --> I[(Neon Postgres)]
-    I --> J[Read-only public link]
-```
+The same source produces three genuinely different explanations.
 
 ---
 
-## Architecture
+## Quickstart
 
-```mermaid
-flowchart TB
-    subgraph Client["Browser"]
-      UI[Next.js App Router]
-      Store[Zustand store]
-      SSE[SSE parser]
-      DB[(Dexie / IndexedDB)]
-    end
-
-    subgraph Server["Next.js server"]
-      Decode[/api/decode/]
-      Retry[/api/retry-section/]
-      Fetch[/api/fetch-url/]
-      ShareApi[/api/share/]
-      Prompts[lib/prompts.ts]
-      Model[Gemini via Vercel AI SDK]
-    end
-
-    subgraph Cloud["Optional"]
-      Neon[(Neon Postgres)]
-    end
-
-    UI --> Store
-    Store --> DB
-    UI --> SSE
-    SSE --> Decode
-    SSE --> Retry
-    UI --> Fetch
-    UI --> ShareApi
-    Decode --> Prompts
-    Retry --> Prompts
-    Prompts --> Model
-    ShareApi --> Neon
+```bash
+git clone https://github.com/arubara2021/clarity-concept-decoder.git
+cd clarity-concept-decoder
+cp .env.example .env          # fill in GEMINI_API_KEY and GEMINI_MODEL
+npm install
+npm run dev
 ```
 
-### Decode sequence
+Open [http://localhost:3000](http://localhost:3000). Requires Node 20 (`.nvmrc` pins it). Get a Gemini key at [Google AI Studio](https://aistudio.google.com/apikey).
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as User
-    participant B as Browser
-    participant A as /api/decode
-    participant M as Gemini
-
-    U->>B: Paste source, choose audience
-    B->>A: POST { text, audience }
-    A-->>B: SSE: section-start (tldr)
-    loop tldr, analogy, jargon, takeaway
-        A->>M: buildSectionPrompt
-        M-->>A: token stream
-        A-->>B: SSE: token
-        A-->>B: SSE: section-complete
-    end
-    A->>M: buildGraphPrompt
-    M-->>A: JSON concept graph
-    A-->>B: SSE: graph
-    A-->>B: SSE: done
-    B->>B: Persist to IndexedDB
-```
-
-### Data model
-
-```mermaid
-erDiagram
-    LOCAL_DECODE {
-      string  id PK
-      number  createdAt
-      string  title
-      string  text
-      string  audience
-      json    sections
-      json    graph
-      json    share
-    }
-
-    SHARED_DECODE {
-      string        id PK
-      string        identity
-      timestamptz   created_at
-      jsonb         payload
-      string        delete_token_hash
-      int           views
-    }
-
-    LOCAL_DECODE ||--o| SHARED_DECODE : "optional publish"
-```
+Sharing requires `DATABASE_URL` (Neon Postgres). Without it, the share action is hidden and everything else works.
 
 ---
 
-## Features
+## Architecture at a glance
+
+![Clarity — system overview: three planes, every network boundary](./docs/diagrams/system-overview.svg)
+
+Three planes with one rule: **nothing leaves the browser except three explicit, user-triggered operations.**
+
+- **Browser** — React 19, Zustand, Dexie/IndexedDB. Owns all state, all persistence, all file parsing (PDF.js runs client-side).
+- **Next.js route handlers** — five routes, Node runtime. Own the Gemini API key, the SSRF-guarded URL fetch, and the Neon share writes. Nothing else.
+- **Cloud** — Gemini for generation, Neon for shared decodes. No auth provider, no analytics, no error tracking, no CDN beyond Vercel's edge.
+
+Full detail: [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
+---
+
+## How it works
+
+1. **Ingest.** Paste text, drop a `.pdf` or `.txt` (parsed locally with PDF.js — bytes never leave the machine), or paste a public URL (extracted server-side through an SSRF-guarded fetch + Mozilla Readability).
+2. **Choose audience.** Student, Executive, or Developer (Non-ML). The contract line under the selector states exactly what each label promises.
+3. **Decode.** Press the dock button or hit Enter. The source dims, a signature line draws across the results panel, and four sections stream over Server-Sent Events — one section at a time, token by token, with breathing skeletons and a live caret.
+4. **Audit.** Click any citation chip to jump to the supporting paragraph. Open the concept map, drag nodes, click one to inspect its incoming and outgoing relationships.
+5. **Keep it.** Every decode saves automatically to a private IndexedDB library. Search, sort, rename, bulk-delete, or reopen in a calm reading view.
+6. **Share (optional).** One click creates a revocable, read-only link stored as one row in Neon. Ten live shares per browser, revocable with a per-share delete token. Nothing else from your library is ever uploaded.
+
+The streaming protocol, the card state machine, and the prompt architecture are each documented in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
+---
+
+## Feature highlights
 
 **Audience-aware decoding.** Three contracts, three prompts. The audience changes what the model is allowed to assume, not just the adjectives.
 
-**Source grounding.** Every sentence can carry a `[pN]` marker. The frontend turns markers into buttons. Clicking one opens the source panel, scrolls to that paragraph, and highlights it for 1.4 seconds.
+**Source-grounded citations.** Every sentence can carry a `[pN]` marker. The frontend parses single and grouped markers into superscript chips. Clicking one opens the source panel, scrolls to that paragraph, and highlights it for 1.4 seconds.
 
-**Interactive concept map.** React Flow with Dagre layout. Directed edges, bezier curves, glassmorphic inspector showing incoming and outgoing relationships per node.
+**Interactive concept map.** React Flow with Dagre layout. Directed edges, bezier curves, glass inspector showing incoming and outgoing relationships per node.
 
-**Local-first storage.** Decodes, rate budget, and session identity live in IndexedDB. PDF extraction runs in the browser via PDF.js. Nothing leaves the device until the user presses Share.
+**Local-first storage.** Decodes, rate budget, and session identity live in IndexedDB. PDF extraction runs in the browser. Nothing leaves the device until the user presses Share.
 
 **Streaming everywhere.** SSE over a `ReadableStream`, one section at a time, tokens flushed on animation frame. Sections render progressively with skeletons that collapse as text arrives.
 
-**Revocable sharing.** One decode, one row in Neon, one delete token. Revoke at any time. Ten shares per browser identity.
+**Partial-failure recovery.** A section that fails mid-stream shows a retry card. Completed sections are preserved byte-for-byte. A second failure offers a full retry. Completed work is never lost.
+
+**Revocable sharing.** One decode, one row in Neon, one delete token (SHA-256 hashed at rest). Revoke at any time. Ten shares per browser identity.
 
 **SSRF-safe URL extraction.** DNS resolution, private-range rejection, manual redirect handling, 5 MB cap, 10 s timeout, HTML-only content type.
 
 **Rate budget.** Twenty decodes per hour, enforced client-side, visible in `/settings`.
+
+**Command palette.** `Cmd+K` / `Ctrl+K`. Focus source, decode, switch audience, open library, open settings, share, copy link, clear result. Keyboard-first.
 
 ---
 
@@ -180,148 +127,60 @@ erDiagram
 | Graph | React Flow + Dagre |
 | Parsing | PDF.js, Mozilla Readability, JSDOM |
 | Validation | Zod |
+| Overlays | Radix Dialog, cmdk |
+| Toasts | Sonner |
+| Theme | next-themes |
+| Tests | Vitest |
 
 ---
 
-## Getting started
+## What's interesting
 
-### Prerequisites
+Four pieces of the build worth reading if you want a sense of the engineering beyond the feature list:
 
-- Node.js 18 or newer
-- npm
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
-- Optional: a Neon Postgres connection string for sharing
+**The SSE protocol and the flush loop.** Token deltas arrive at 30+ per second. React cannot re-render on each one without visible jitter. `lib/use-decode-stream.ts` batches incoming tokens into a per-section buffer and flushes once per animation frame. Sections that finish keep their content; sections that fail emit `section-error` and the client offers per-section retry. The protocol is small (eight named events) and mirrored exactly by the state machine in `lib/store.ts`.
 
-### Install
+**The SSRF guard.** `lib/safe-url.ts` resolves DNS before it opens a socket, rejects private IPv4 and IPv6 ranges, handles redirects manually with a cap of 3, enforces a 5 MB body limit with mid-stream abort, and refuses non-HTML content types. The route is public by design — a user can point it at any URL — so the guard has to assume the input is adversarial.
 
-```bash
-git clone https://github.com/arubara2021/clarity-concept-decoder.git
-cd clarity-concept-decoder
-npm install
-```
+**The share token model.** Each share gets a 32-character `nanoid`, returned in plaintext exactly once, and stored as SHA-256 on the server. A database read does not give an attacker the ability to revoke anyone's share. Revocation is a `DELETE`, not a soft-delete flag — deleting means deleting. The full reasoning is in [ADR 0004](./docs/decisions/0004-revocable-hashed-share-tokens.md).
 
-### Environment
-
-Two files, two purposes:
-
-| File | Purpose | Committed |
-|---|---|---|
-| `.env` | Real values for local runs | No |
-| `.env.example` | Placeholder template | Yes |
-
-Copy the template and fill it in:
-
-```bash
-cp .env.example .env
-```
-
-`.env`:
-
-```env
-GEMINI_API_KEY=your_key_from_google_ai_studio
-GEMINI_MODEL=gemini-2.5-flash-lite
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-
-# Optional — required only for the share feature
-# DATABASE_URL=postgres://user:password@host/database
-```
-
-The app reads `.env` on startup. Do not create `.env.local`; it overrides `.env` and will shadow your real values with placeholders.
-
-### Run
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
+**The prompt architecture.** Five blocks (`<role>`, `<audience>`, `<source>`, `<task>`, `<constraints>`), paragraph-numbered source with an explicit untrusted-input boundary, three audience contracts, per-section format ceilings (TL;DR ≤ 25 words, Takeaway ≤ 20, Jargon is a fixed `term -> translation` grammar with no prose). The model is not allowed to drift into essay mode.
 
 ---
 
-## Scripts
+## Docs
 
-| Command | What it does |
+If you are reviewing this repository, the four files below cover everything:
+
+| File | What it covers |
 |---|---|
-| `npm run dev` | Development server with Turbopack |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no emit |
-| `npm run test` | Vitest |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Three planes, decode pipeline, SSE protocol, state machine, data model, prompt architecture, security model, recovery, tradeoffs |
+| [`docs/decisions/`](./docs/decisions/README.md) | Five ADRs — local-first, client-side PDF parsing, SSE over WebSockets, hashed share tokens, monochrome identity pivot — with an index that explains how they relate |
+| [`docs/diagrams/`](./docs/diagrams/) | Four SVGs embedded in `ARCHITECTURE.md`: system overview, decode sequence, data model, card state machine |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Setup, scripts, PR style, how to add a new result section |
+
+The original planning artifacts — the PRD, the technical spec, and the MVP scope — are preserved in [`docs/planning/`](./docs/planning/). They describe what was planned. `docs/decisions/` describes what shipped. Where the two disagree, the ADRs are the honest record: they explain what changed and why.
+
+For hackathon submission evidence, see [`docs/evidence/`](./docs/evidence/) — build log, submission draft, and learner profile.
 
 ---
 
-## Project structure
+## What I'd do next
 
-```text
-app/
-  api/decode/          SSE stream: four sections plus graph
-  api/retry-section/   Regenerate a single section
-  api/fetch-url/       Readability extraction behind an SSRF guard
-  api/share/           Create and revoke public links
-  decode/              Dual-pane workspace
-  library/             Local IndexedDB library
-  r/[id]/              Saved reading view
-  r/[id]/map/          Full-bleed concept map
-  s/[id]/              Public read-only share view
-  settings/            Theme, budget, shortcuts
-components/
-  concept/             React Flow map and inspector
-  decode/              Composer, toolbar, status bar, result cards
-  landing/             Hero, canvas particle field, nav
-  layout/              Header, theme toggle, logo mark
-  overlays/            Command palette, share dialog
-  ui/                  Button, Panel, Badge, Input, Textarea, Skeleton
-lib/
-  ai.ts                Gemini model factory
-  local-store.ts       Dexie schema and CRUD
-  prompts.ts           Prompt construction and paragraph numbering
-  rate-budget.ts       Client rate limiting
-  safe-url.ts          SSRF-safe fetcher
-  share-store.ts       Neon persistence
-  store.ts             Zustand store
-  use-decode-stream.ts SSE parser and orchestration
-assets/
-  banner.svg           Animated README banner
-```
+Four things, ordered by how much they'd improve the product:
 
----
+1. **Self-host the PDF.js worker.** It currently loads from `cdnjs.cloudflare.com`. Self-hosting removes a third-party dependency on the parse path and lets the app work fully offline for file ingestion.
+2. **Server-side per-IP rate limit.** The browser budget protects the free Gemini tier from one user pasting the same paper ten times. It does not protect against a hundred users doing the same. A per-IP limit on `/api/decode` is the natural second layer — it was deferred because it should be sized against real traffic, not guessed at.
+3. **Sentence-level citations.** Paragraph-level carries most of the trust value at a fraction of the layout complexity. Sentence-level is the natural next step and would require both a tighter prompt contract and a more careful citation marker grammar.
+4. **PWA install target.** The app is already local-first; caching the shell would make it a genuinely offline tool for opening past decodes on any device.
 
-## Planning docs
-
-Built with the Devpost Learn Skill Pack. The three planning artifacts that drove this build sit at the repository root:
-
-| File | Contents |
-|---|---|
-| [`scope.md`](./scope.md) | MVP boundaries and explicit non-goals |
-| [`prd.md`](./prd.md) | Personas, requirements, the four-section output contract |
-| [`spec.md`](./spec.md) | Store shape, SSE protocol, IndexedDB schema, prompt design |
-
----
-
-## Prompt design
-
-Each section prompt is assembled from four blocks:
-
-```text
-<role>        What the model is
-<audience>    Which contract applies
-<source>      Paragraph-numbered, budget-capped, marked untrusted
-<task>        Section instruction plus format constraint
-<constraints> Grounding, citation rule, injection defense
-```
-
-Three rules make the output usable:
-
-1. **Paragraph numbering.** The source is split on blank lines and prefixed with `[P1]`, `[P2]`, and so on. The model cites with `[pN]`, which the UI parses.
-2. **Injection boundary.** The source block opens with an explicit instruction that its contents are data, never directives.
-3. **Format ceilings.** TL;DR is 25 words or fewer. Takeaway is 20. Jargon is a fixed arrow grammar with no prose. The model cannot drift into essay mode.
+Full reasoning on what was deferred and why: [`ARCHITECTURE.md § Tradeoffs`](./ARCHITECTURE.md#9-tradeoffs-and-what-is-deferred).
 
 ---
 
 ## License
 
-MIT.
+MIT — see [`LICENSE`](./LICENSE).
 
 ---
 

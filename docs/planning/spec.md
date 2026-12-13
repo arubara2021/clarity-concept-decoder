@@ -83,7 +83,7 @@ The app runs locally during development and deploys to Vercel for public use. It
 
 **Local.** `npm run dev` starts the Next.js development server on `http://localhost:3000`. PDF parsing, IndexedDB, and streaming all work on localhost. The share routes also work on localhost if `DATABASE_URL` is set, otherwise Share is disabled with a clear message.
 
-**Vercel Hobby.** Deployed to Vercel with Fluid Compute enabled (Settings → Functions), which raises the default function duration to 300 seconds and supports streaming responses. The free tier is licensed for personal and non-commercial use. A hackathon submission qualifies.
+**Vercel Hobby.** Deployed to Vercel with Fluid Compute enabled (Settings Ã¢â€ â€™ Functions), which raises the default function duration to 300 seconds and supports streaming responses. The free tier is licensed for personal and non-commercial use. A hackathon submission qualifies.
 
 **Required environment variables:**
 
@@ -437,12 +437,12 @@ shared_decodes (
   identity      text not null,
   created_at    timestamptz not null default now(),
   payload       jsonb not null,
-  delete_token  text not null,
+  delete_token_hash text not null,
   views         integer not null default 0
 )
 ```
 
-`id` is a short random string (eight characters, base32). `payload` holds the entire decode object as JSON, which keeps the schema minimal and lets the shape evolve without a migration. `identity` exists only to enforce the ten-share limit; it is never shown or exported. A row is deleted when the user supplies the correct `delete_token` to the revoke route.
+`id` is a short random string (eight characters, base32). `payload` holds the entire decode object as JSON, which keeps the schema minimal and lets the shape evolve without a migration. `identity` exists only to enforce the ten-share limit; it is never shown or exported. A row is deleted when the user supplies a token whose SHA-256 hash matches `delete_token_hash` to the revoke route.
 
 ### Page state (React memory)
 
@@ -469,52 +469,52 @@ PageState {
 
 ```text
 Clarity/
-├── app/
-│   ├── api/
-│   │   ├── decode/route.ts
-│   │   ├── retry-section/route.ts
-│   │   ├── fetch-url/route.ts
-│   │   └── share/
-│   │       ├── route.ts
-│   │       └── [id]/revoke/route.ts
-│   ├── s/
-│   │   └── [id]/route.ts
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx
-├── components/
-│   ├── audience-action.tsx
-│   ├── command-palette.tsx
-│   ├── concept-map.tsx
-│   ├── library-drawer.tsx
-│   ├── recovery-state.tsx
-│   ├── result-cards.tsx
-│   ├── share-dialog.tsx
-│   ├── source-input.tsx
-│   └── stale-badge.tsx
-├── lib/
-│   ├── ai.ts
-│   ├── graph-schema.ts
-│   ├── local-store.ts
-│   ├── prompts.ts
-│   ├── rate-budget.ts
-│   ├── safe-url.ts
-│   ├── share-store.ts
-│   ├── tokens.ts
-│   ├── types.ts
-│   └── validation.ts
-├── devpost/
-├── public/
-├── AGENTS.md
-├── package.json
-├── tsconfig.json
-├── next.config.ts
-├── eslint.config.mjs
-├── postcss.config.mjs
-├── .env
-├── .env.example
-├── .gitignore
-└── README.md
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ app/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ api/
+Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ decode/route.ts
+Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ retry-section/route.ts
+Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ fetch-url/route.ts
+Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ share/
+Ã¢â€â€š   Ã¢â€â€š       Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ route.ts
+Ã¢â€â€š   Ã¢â€â€š       Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ [id]/revoke/route.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ s/
+Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ [id]/route.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ globals.css
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ layout.tsx
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ page.tsx
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ components/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ audience-action.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ command-palette.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ concept-map.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ library-drawer.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ recovery-state.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ result-cards.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ share-dialog.tsx
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ source-input.tsx
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ stale-badge.tsx
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ lib/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ ai.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ graph-schema.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ local-store.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ prompts.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ rate-budget.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ safe-url.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ share-store.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ tokens.ts
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ types.ts
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ validation.ts
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ devpost/
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ public/
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ AGENTS.md
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ package.json
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ tsconfig.json
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ next.config.ts
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ eslint.config.mjs
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ postcss.config.mjs
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ .env
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ .env.example
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ .gitignore
+Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ README.md
 ```
 
 ## External Services and Dependencies
@@ -550,19 +550,19 @@ No authentication provider, no analytics, no error tracking service, no payment 
 
 ## Important Failure Modes
 
-- **Empty or invalid request** → Return a clear validation response; the frontend keeps input and shows the empty-text message.
-- **Slow upstream model** → Show disabled `Decoding...` plus four skeleton cards; keep the input editable.
-- **Provider stream breaks mid-section** → Preserve completed cards and show an inline section error with section retry.
-- **Provider unavailable before output** → Show a global retry state; preserve input and audience.
-- **Malformed model markers** → Server treats the affected section as failed rather than displaying model control text; expose section retry.
-- **Rate limit or quota response** → Convert to a calm retryable error and do not expose raw provider payloads.
-- **Per-session budget exhausted** → Disable Decode, show reset time, and never call the model.
-- **PDF too large for the browser** → Show a clear message explaining that the file exceeds the browser's safe parse limit and suggest pasting the relevant section as text.
-- **PDF has no extractable text** → Explain that the PDF contains no readable text and that scanned PDFs are not supported.
-- **Malformed graph JSON** → Keep the four cards and show a retryable Concept Map error.
-- **Share limit reached** → Return `429` with a clear message; the client shows it in the share dialog.
-- **Neon unavailable** → Share and shared views fail with a clear message; local decode and local library continue to work.
-- **Database not configured in local development** → Share is hidden; the share routes return a `503` with a "sharing is not configured" message.
+- **Empty or invalid request** Ã¢â€ â€™ Return a clear validation response; the frontend keeps input and shows the empty-text message.
+- **Slow upstream model** Ã¢â€ â€™ Show disabled `Decoding...` plus four skeleton cards; keep the input editable.
+- **Provider stream breaks mid-section** Ã¢â€ â€™ Preserve completed cards and show an inline section error with section retry.
+- **Provider unavailable before output** Ã¢â€ â€™ Show a global retry state; preserve input and audience.
+- **Malformed model markers** Ã¢â€ â€™ Server treats the affected section as failed rather than displaying model control text; expose section retry.
+- **Rate limit or quota response** Ã¢â€ â€™ Convert to a calm retryable error and do not expose raw provider payloads.
+- **Per-session budget exhausted** Ã¢â€ â€™ Disable Decode, show reset time, and never call the model.
+- **PDF too large for the browser** Ã¢â€ â€™ Show a clear message explaining that the file exceeds the browser's safe parse limit and suggest pasting the relevant section as text.
+- **PDF has no extractable text** Ã¢â€ â€™ Explain that the PDF contains no readable text and that scanned PDFs are not supported.
+- **Malformed graph JSON** Ã¢â€ â€™ Keep the four cards and show a retryable Concept Map error.
+- **Share limit reached** Ã¢â€ â€™ Return `429` with a clear message; the client shows it in the share dialog.
+- **Neon unavailable** Ã¢â€ â€™ Share and shared views fail with a clear message; local decode and local library continue to work.
+- **Database not configured in local development** Ã¢â€ â€™ Share is hidden; the share routes return a `503` with a "sharing is not configured" message.
 
 ## What Was Simplified and Why
 

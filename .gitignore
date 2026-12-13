@@ -41,3 +41,13 @@ next-env.d.ts
 # local scratch
 /project-dump.txt
 
+
+# temp artifacts & build caches
+tsconfig.tsbuildinfo
+code-context-*.txt
+tree.txt
+.next/
+node_modules/
+
+# pdf.js worker (copied from node_modules via postinstall)
+public/pdf.worker.min.mjs

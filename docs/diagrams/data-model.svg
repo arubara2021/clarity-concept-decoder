@@ -1,0 +1,370 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 784" role="img" aria-labelledby="dmTitle dmDesc" font-family="Inter, -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif">
+  <title id="dmTitle">Clarity — Data Model</title>
+  <desc id="dmDesc">Two persistence layers: IndexedDB in the browser (source of truth) and Neon Postgres in the cloud (share-only). One bridge: explicit share.</desc>
+
+  <defs>
+    
+    <pattern id="dmDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#161922" />
+    </pattern>
+
+    <radialGradient id="dmAmbientCenter" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#0c0f17" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="dmHeaderLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8" />
+      <stop offset="48%" stop-color="#a78bfa" stop-opacity="0.75" />
+      <stop offset="88%" stop-color="#34d399" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <radialGradient id="dmAuraBlue" cx="50%" cy="0%" r="85%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="dmAuraEmerald" cx="50%" cy="0%" r="85%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="dmPanel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0d12" />
+      <stop offset="100%" stop-color="#06070a" />
+    </linearGradient>
+
+    <linearGradient id="dmHeaderBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111b29" />
+      <stop offset="100%" stop-color="#0a0f17" />
+    </linearGradient>
+
+    <linearGradient id="dmHeaderEmerald" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f211e" />
+      <stop offset="100%" stop-color="#091212" />
+    </linearGradient>
+
+    <linearGradient id="dmSubBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#080a0f" />
+      <stop offset="100%" stop-color="#040508" />
+    </linearGradient>
+
+    <linearGradient id="dmBridgeGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+
+    
+    <marker id="dmArrowShare" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 L2.2,5 Z" fill="#34d399" />
+    </marker>
+    <marker id="dmArrowRevoke" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 L2.2,5 Z" fill="#fb7185" />
+    </marker>
+
+    
+    <path id="bridgeSharePath" d="M 572 234 L 762 234" />
+    <path id="bridgeRevokePath" d="M 768 344 L 578 344" />
+
+    <style>
+      .flow-share {
+        stroke-dasharray: 6 4;
+        animation: dashFlow 1.4s linear infinite;
+      }
+      .flow-revoke {
+        stroke-dasharray: 5 5;
+        animation: dashFlow 1.6s linear infinite;
+      }
+      .fade-1 {
+        animation: pureFade 0.55s ease-out both;
+      }
+      .fade-2 {
+        animation: pureFade 0.55s ease-out 0.12s both;
+      }
+      .fade-3 {
+        animation: pureFade 0.55s ease-out 0.22s both;
+      }
+      .schema-row:hover .row-tint {
+        fill: #131822;
+      }
+
+      @keyframes dashFlow {
+        from { stroke-dashoffset: 20; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes pureFade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  
+  <rect width="1340" height="784" fill="#000000" />
+  <rect width="1340" height="784" fill="url(#dmAmbientCenter)" />
+  <rect width="1340" height="784" fill="url(#dmDots)" />
+
+  
+  <g transform="translate(40, 22)">
+    <rect x="0" y="6" width="4" height="38" rx="2" fill="#38bdf8" />
+    <text x="16" y="24" fill="#f8fafc" font-size="22" font-weight="700" letter-spacing="-0.02em">Data Model</text>
+    <text x="16" y="44" fill="#94a3b8" font-size="13" letter-spacing="0.01em">Two layers · one bridge · browser is the source of truth</text>
+    <line x1="0" y1="60" x2="1260" y2="60" stroke="url(#dmHeaderLine)" stroke-width="1" />
+  </g>
+
+  
+  <g transform="translate(40, 102)">
+    <g class="fade-1">
+      <rect width="530" height="652" rx="14" fill="url(#dmPanel)" stroke="#1e2530" stroke-width="1.2" />
+      <rect width="530" height="150" rx="14" fill="url(#dmAuraBlue)" />
+      <path d="M 16 0 L 514 0" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.75" stroke-linecap="round" />
+
+      
+      <rect width="530" height="62" rx="14" fill="url(#dmHeaderBlue)" />
+      <rect y="48" width="530" height="14" fill="url(#dmHeaderBlue)" />
+      <line x1="0" y1="62" x2="530" y2="62" stroke="#1b2636" stroke-width="1" />
+
+      
+      <circle cx="22" cy="31" r="4.5" fill="none" stroke="#38bdf8" stroke-width="1.2">
+        <animate attributeName="r" values="4.5;10;10" dur="2.6s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.75;0;0" dur="2.6s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="22" cy="31" r="4.5" fill="#38bdf8" />
+
+      <text x="38" y="27" fill="#f8fafc" font-size="14" font-weight="600">IndexedDB</text>
+      <text x="38" y="46" fill="#94a3b8" font-size="11">browser · via Dexie · source of truth</text>
+
+      
+      <text x="22" y="88" fill="#e2e8f0" font-size="12" font-weight="600" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">table: decodes</text>
+      <text x="22" y="105" fill="#7dd3fc" opacity="0.8" font-size="10" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">indexes: id (PK) · createdAt · title</text>
+      <line x1="22" y1="118" x2="508" y2="118" stroke="#181f29" stroke-width="1" />
+
+      
+      <g font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace" font-size="11.5">
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="125" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="140" fill="#f1f5f9" font-weight="500">id</text>
+          <text x="184" y="140" fill="#94a3b8">string (nanoid 16)</text>
+          <rect x="466" y="128" width="34" height="16" rx="4" fill="#102336" stroke="#38bdf8" stroke-width="0.7" stroke-opacity="0.55" />
+          <text x="483" y="139.5" fill="#7dd3fc" font-size="9.5" font-weight="600" text-anchor="middle">PK</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="149" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="164" fill="#f1f5f9" font-weight="500">createdAt</text>
+          <text x="184" y="164" fill="#94a3b8">number (epoch ms)</text>
+          <rect x="454" y="152" width="46" height="16" rx="4" fill="#111620" stroke="#334155" stroke-width="0.7" />
+          <text x="477" y="163.5" fill="#94a3b8" font-size="9.5" text-anchor="middle">index</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="173" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="188" fill="#f1f5f9" font-weight="500">title</text>
+          <text x="184" y="188" fill="#94a3b8">string (first 60 chars, editable)</text>
+          <rect x="454" y="176" width="46" height="16" rx="4" fill="#111620" stroke="#334155" stroke-width="0.7" />
+          <text x="477" y="187.5" fill="#94a3b8" font-size="9.5" text-anchor="middle">index</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="197" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="212" fill="#f1f5f9" font-weight="500">text</text>
+          <text x="184" y="212" fill="#94a3b8">string (≤ 60,000 chars)</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="221" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="236" fill="#f1f5f9" font-weight="500">audience</text>
+          <text x="184" y="236" fill="#94a3b8">Student | Executive | Developer (Non-ML)</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="245" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="260" fill="#f1f5f9" font-weight="500">sections</text>
+          <text x="184" y="260" fill="#94a3b8">{ tldr, analogy, jargon, takeaway }</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="269" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="284" fill="#f1f5f9" font-weight="500">graph</text>
+          <text x="184" y="284" fill="#94a3b8">ConceptGraph | null</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="293" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="308" fill="#f1f5f9" font-weight="500">share</text>
+          <text x="184" y="308" fill="#94a3b8">{ id, url, deleteToken } | null</text>
+        </g>
+      </g>
+
+      
+      <line x1="22" y1="330" x2="508" y2="330" stroke="#181f29" stroke-width="1" />
+      <text x="22" y="356" fill="#e2e8f0" font-size="12" font-weight="600" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">localStorage</text>
+      <g font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace" font-size="11.5">
+        <text x="22" y="382" fill="#7dd3fc">clarity.session.id</text>
+        <text x="246" y="382" fill="#64748b" font-size="10">nanoid(16) — share identity</text>
+
+        <text x="22" y="406" fill="#7dd3fc">clarity.rate-budget.v1</text>
+        <text x="246" y="406" fill="#64748b" font-size="10">{ windowStart, count }</text>
+
+        <text x="22" y="430" fill="#7dd3fc">clarity-theme</text>
+        <text x="246" y="430" fill="#64748b" font-size="10">system | light | dark</text>
+
+        <text x="22" y="454" fill="#7dd3fc">clarity.library.view</text>
+        <text x="246" y="454" fill="#64748b" font-size="10">grid | list</text>
+      </g>
+
+      
+      <rect x="22" y="486" width="486" height="144" rx="10" fill="url(#dmSubBox)" stroke="#1c2938" stroke-width="1" stroke-dasharray="4 3" />
+      <rect x="22" y="500" width="3" height="116" rx="1.5" fill="#38bdf8" opacity="0.85" />
+      <text x="40" y="512" fill="#e2e8f0" font-size="11.5" font-weight="600">Why local-first</text>
+      <text x="40" y="534" fill="#94a3b8" font-size="11">Every decode survives refresh, works offline, and never leaves</text>
+      <text x="40" y="552" fill="#94a3b8" font-size="11">the machine unless the user presses Share. No accounts, no sync,</text>
+      <text x="40" y="570" fill="#94a3b8" font-size="11">no server copy of the library.</text>
+      <line x1="40" y1="588" x2="490" y2="588" stroke="#141b24" stroke-width="1" />
+      <text x="40" y="611" fill="#7dd3fc" opacity="0.85" font-size="10.5" font-style="italic">Persistence is a fact, not a promise.</text>
+    </g>
+  </g>
+
+  
+  <g class="fade-2">
+    
+    <line x1="670" y1="108" x2="670" y2="198" stroke="#181d26" stroke-width="1.2" stroke-dasharray="4 4" />
+    <line x1="670" y1="382" x2="670" y2="748" stroke="#181d26" stroke-width="1.2" stroke-dasharray="4 4" />
+
+    
+    <use href="#bridgeSharePath" fill="none" stroke="#121720" stroke-width="2.6" />
+    <use href="#bridgeSharePath" fill="none" stroke="url(#dmBridgeGradient)" stroke-width="1.7" class="flow-share" marker-end="url(#dmArrowShare)" />
+    <circle r="3.4" fill="#6ee7b7">
+      <animateMotion dur="2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+        <mpath href="#bridgeSharePath" />
+      </animateMotion>
+    </circle>
+    <rect x="613" y="204" width="114" height="20" rx="5" fill="#07090d" stroke="#1e2b36" stroke-width="0.9" />
+    <text x="670" y="217" fill="#e2e8f0" font-size="10" font-weight="600" text-anchor="middle" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">POST /api/share</text>
+
+    
+    <rect x="592" y="274" width="156" height="30" rx="15" fill="#090c12" stroke="#2c2942" stroke-width="1.1" />
+    <circle cx="608" cy="289" r="3" fill="none" stroke="#a78bfa" stroke-width="1.1">
+      <animate attributeName="r" values="3;7.5;7.5" dur="2.6s" begin="0.8s" repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0.8;0;0" dur="2.6s" begin="0.8s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="608" cy="289" r="3" fill="#a78bfa" />
+    <text x="678" y="292.5" fill="#e2e8f0" font-size="10.5" font-weight="600" text-anchor="middle">explicit share only</text>
+
+    
+    <use href="#bridgeRevokePath" fill="none" stroke="#121720" stroke-width="2.4" />
+    <use href="#bridgeRevokePath" fill="none" stroke="#fb7185" stroke-width="1.5" class="flow-revoke" marker-end="url(#dmArrowRevoke)" />
+    <circle r="3" fill="#fda4af">
+      <animateMotion dur="2.3s" begin="1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+        <mpath href="#bridgeRevokePath" />
+      </animateMotion>
+    </circle>
+    <rect x="616" y="354" width="108" height="20" rx="5" fill="#07090d" stroke="#361e26" stroke-width="0.9" />
+    <text x="670" y="367" fill="#fda4af" font-size="10" font-weight="600" text-anchor="middle" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">DELETE /revoke</text>
+  </g>
+
+  
+  <g transform="translate(770, 102)">
+    <g class="fade-3">
+      <rect width="530" height="652" rx="14" fill="url(#dmPanel)" stroke="#1c2726" stroke-width="1.2" />
+      <rect width="530" height="150" rx="14" fill="url(#dmAuraEmerald)" />
+      <path d="M 16 0 L 514 0" stroke="#34d399" stroke-width="2" stroke-opacity="0.75" stroke-linecap="round" />
+
+      
+      <rect width="530" height="62" rx="14" fill="url(#dmHeaderEmerald)" />
+      <rect y="48" width="530" height="14" fill="url(#dmHeaderEmerald)" />
+      <line x1="0" y1="62" x2="530" y2="62" stroke="#1a2c29" stroke-width="1" />
+
+      
+      <circle cx="22" cy="31" r="4.5" fill="none" stroke="#34d399" stroke-width="1.2">
+        <animate attributeName="r" values="4.5;10;10" dur="2.6s" begin="1.4s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.75;0;0" dur="2.6s" begin="1.4s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="22" cy="31" r="4.5" fill="#34d399" />
+
+      <text x="38" y="27" fill="#f8fafc" font-size="14" font-weight="600">Neon Postgres</text>
+      <text x="38" y="46" fill="#94a3b8" font-size="11">cloud · serverless driver · share-only</text>
+
+      
+      <text x="22" y="88" fill="#e2e8f0" font-size="12" font-weight="600" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">table: shared_decodes</text>
+      <text x="22" y="105" fill="#6ee7b7" opacity="0.8" font-size="10" font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace">index: shared_decodes_identity_idx</text>
+      <line x1="22" y1="118" x2="508" y2="118" stroke="#181f29" stroke-width="1" />
+
+      
+      <g font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace" font-size="11.5">
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="125" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="140" fill="#f1f5f9" font-weight="500">id</text>
+          <text x="184" y="140" fill="#94a3b8">text · 8-char base32</text>
+          <rect x="466" y="128" width="34" height="16" rx="4" fill="#102924" stroke="#34d399" stroke-width="0.7" stroke-opacity="0.55" />
+          <text x="483" y="139.5" fill="#6ee7b7" font-size="9.5" font-weight="600" text-anchor="middle">PK</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="149" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="164" fill="#f1f5f9" font-weight="500">identity</text>
+          <text x="184" y="164" fill="#94a3b8">text · browser nanoid(16)</text>
+          <rect x="454" y="152" width="46" height="16" rx="4" fill="#111620" stroke="#334155" stroke-width="0.7" />
+          <text x="477" y="163.5" fill="#94a3b8" font-size="9.5" text-anchor="middle">index</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="173" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="188" fill="#f1f5f9" font-weight="500">created_at</text>
+          <text x="184" y="188" fill="#94a3b8">timestamptz · default now()</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="197" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="212" fill="#f1f5f9" font-weight="500">payload</text>
+          <text x="184" y="212" fill="#94a3b8">jsonb · full decode</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="221" width="502" height="22" rx="4" fill="#0d1118" />
+          <text x="22" y="236" fill="#f1f5f9" font-weight="500">delete_token_hash</text>
+          <text x="184" y="236" fill="#94a3b8">text · sha256(32-char nanoid)</text>
+        </g>
+
+        <g class="schema-row">
+          <rect class="row-tint" x="14" y="245" width="502" height="22" rx="4" fill="#06070a" />
+          <text x="22" y="260" fill="#f1f5f9" font-weight="500">views</text>
+          <text x="184" y="260" fill="#94a3b8">integer · default 0</text>
+        </g>
+      </g>
+
+      
+      <line x1="22" y1="282" x2="508" y2="282" stroke="#181f29" stroke-width="1" />
+      <text x="22" y="308" fill="#e2e8f0" font-size="12" font-weight="600">Guarantees</text>
+
+      <g font-size="11" fill="#94a3b8">
+        <text x="22" y="332"><tspan fill="#34d399" font-weight="700">·</tspan> Limit: 10 live shares per browser identity</text>
+        <text x="22" y="352"><tspan fill="#34d399" font-weight="700">·</tspan> Token hashed at rest (sha256) — plaintext never stored</text>
+        <text x="22" y="372"><tspan fill="#34d399" font-weight="700">·</tspan> Revoke = DELETE row. No flags, no tombstones.</text>
+        <text x="22" y="392"><tspan fill="#34d399" font-weight="700">·</tspan> Shared view is read-only, source behind a &lt;details&gt;</text>
+        <text x="22" y="412"><tspan fill="#34d399" font-weight="700">·</tspan> No other library row is ever uploaded</text>
+        <text x="22" y="432"><tspan fill="#34d399" font-weight="700">·</tspan> If DATABASE_URL is absent: routes 503, Share is hidden</text>
+      </g>
+
+      
+      <line x1="22" y1="454" x2="508" y2="454" stroke="#181f29" stroke-width="1" />
+      <text x="22" y="480" fill="#e2e8f0" font-size="12" font-weight="600">payload (jsonb) shape</text>
+
+      <rect x="22" y="492" width="486" height="138" rx="10" fill="url(#dmSubBox)" stroke="#192826" stroke-width="1" />
+      <rect x="22" y="506" width="3" height="110" rx="1.5" fill="#34d399" opacity="0.85" />
+
+      <g font-family="&#39;SF Mono&#39;, &#39;Fira Code&#39;, &#39;Monaco&#39;, monospace" font-size="11">
+        <text x="40" y="514" fill="#64748b">{</text>
+        <text x="40" y="534" fill="#94a3b8">  <tspan fill="#7dd3fc">"text"</tspan>: <tspan fill="#6ee7b7">"…"</tspan>,</text>
+        <text x="40" y="554" fill="#94a3b8">  <tspan fill="#7dd3fc">"audience"</tspan>: <tspan fill="#6ee7b7">"Developer (Non-ML)"</tspan>,</text>
+        <text x="40" y="574" fill="#94a3b8">  <tspan fill="#7dd3fc">"sections"</tspan>: { <tspan fill="#7dd3fc">"tldr"</tspan>: <tspan fill="#6ee7b7">"…"</tspan>, … },</text>
+        <text x="40" y="594" fill="#94a3b8">  <tspan fill="#7dd3fc">"graph"</tspan>: { <tspan fill="#7dd3fc">"nodes"</tspan>: […], <tspan fill="#7dd3fc">"edges"</tspan>: […] }</text>
+        <text x="40" y="614" fill="#64748b">}</text>
+      </g>
+    </g>
+  </g>
+</svg>

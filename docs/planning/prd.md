@@ -2,6 +2,15 @@
 doc: prd
 status: draft
 ---
+
+> **Reconciliation note (post-hackathon).**
+> This document describes the plan as written before the build started. Where it differs from the shipped code, the shipped code is authoritative and the divergence is recorded in `docs/decisions/`. Specifically:
+>
+> - **Palette:** the warm charcoal + amber described here was superseded by the monochrome identity. See `docs/decisions/0005-monochrome-identity-pivot.md`.
+> - **Component names:** several components ship under different names. See `ARCHITECTURE.md` § Where everything lives.
+> - **File structure:** the spec's tree is not exactly the shipped tree. See `ARCHITECTURE.md` § Where everything lives.
+> - **Source text limit:** 60,000 characters, not 20,000. Confirmed against the selected Gemini model's context window.
+> - **Share tokens:** stored as SHA-256 hashes, not plaintext. See `docs/decisions/0004-revocable-hashed-share-tokens.md`.
 # Clarity - Product Requirements
 
 A single-page concept decoder that turns dense text into a usable mental model for the chosen audience, keeps every decode in the reader's own browser, and lets the reader share one result with a link when they choose to. Source: `scope.md > The Unique Kernel`, `scope.md > Who It's For`.
@@ -118,7 +127,7 @@ Motion is designed as a system, not added per component.
 - Cards enter with a short upward translate plus fade, staggered by roughly 40 milliseconds between siblings.
 - Skeletons breathe on a slow sine cycle rather than a linear pulse.
 - Streaming tokens append without reflow jitter; each card reserves its final height so text does not push the layout.
-- Buttons have four distinct states — hover, press, focus, and disabled — each with its own timing curve.
+- Buttons have four distinct states Ã¢â‚¬â€ hover, press, focus, and disabled Ã¢â‚¬â€ each with its own timing curve.
 - The command palette fades and scales in with a spring easing over roughly 150 milliseconds.
 - All motion respects `prefers-reduced-motion` and collapses to instant transitions when the user requests it.
 
@@ -136,7 +145,7 @@ The user can paste or type dense text into the large input. The value remains in
 
 If the user clicks `Decode` with no text, no generation begins. A gentle inline error says `Please paste some text to decode.` The page stays usable and the input remains ready for text.
 
-The input has a maximum length of 20,000 characters, chosen during implementation after verifying the selected Gemini model's context window and rate limits. A character counter appears near the textarea and dims when the input is within 10% of the limit.
+The input has a maximum length of 60,000 characters, chosen during implementation after verifying the selected Gemini model's context window and rate limits. A character counter appears near the textarea and dims when the input is within 10% of the limit.
 
 ### File Ingestion
 
@@ -164,9 +173,9 @@ The user can paste a public `http` or `https` URL and click `Extract`. The serve
 
 Exactly three audience controls are available:
 
-- `Student` — warm and analogy-heavy. Assumes no domain background. Explains what and why.
-- `Executive` — crisp and outcome-focused. Assumes business literacy but no technical depth. Explains so what and what to do.
-- `Developer (Non-ML)` — technically precise. Assumes software fluency but not machine-learning fluency. Explains how it works using engineering analogies.
+- `Student` Ã¢â‚¬â€ warm and analogy-heavy. Assumes no domain background. Explains what and why.
+- `Executive` Ã¢â‚¬â€ crisp and outcome-focused. Assumes business literacy but no technical depth. Explains so what and what to do.
+- `Developer (Non-ML)` Ã¢â‚¬â€ technically precise. Assumes software fluency but not machine-learning fluency. Explains how it works using engineering analogies.
 
 One audience is always selected, with `Student` as the initial selection. Changing the audience does not erase the input or existing results. The selected label is part of the decode request and determines the explanation tone.
 
@@ -185,11 +194,11 @@ When `Decode` is activated with valid input:
 
 The successful result contains:
 
-1. `TL;DR` — exactly one sentence capturing the central idea.
-2. `The Analogy` — a short, concrete explanation adapted to the selected audience.
-3. `Jargon Buster` — a bulleted list pairing difficult terms or phrases with plain-English translations.
-4. `The One Thing to Remember` — one bold, important takeaway.
-5. `Concept Map` — an interactive graph containing named concept nodes and labeled relationships derived from the source.
+1. `TL;DR` Ã¢â‚¬â€ exactly one sentence capturing the central idea.
+2. `The Analogy` Ã¢â‚¬â€ a short, concrete explanation adapted to the selected audience.
+3. `Jargon Buster` Ã¢â‚¬â€ a bulleted list pairing difficult terms or phrases with plain-English translations.
+4. `The One Thing to Remember` Ã¢â‚¬â€ one bold, important takeaway.
+5. `Concept Map` Ã¢â‚¬â€ an interactive graph containing named concept nodes and labeled relationships derived from the source.
 
 ### Citations
 
@@ -275,7 +284,7 @@ The rate budget exists to protect the free Gemini tier and is a per-browser miti
 
 ### Offline and No-Database Modes
 
-The app functions without a database configured. In that case, the share feature is hidden, the share routes return a clear `sharing is not configured` message, and everything else — decode, library, command palette, concept map — works normally.
+The app functions without a database configured. In that case, the share feature is hidden, the share routes return a clear `sharing is not configured` message, and everything else Ã¢â‚¬â€ decode, library, command palette, concept map Ã¢â‚¬â€ works normally.
 
 The app also functions without a network connection for everything except the Gemini call itself. File parsing is local, the library is local, and reopening past decodes requires no network.
 
@@ -324,7 +333,7 @@ The app also functions without a network connection for everything except the Ge
 - **Paragraph-level citations.** Meaningful trust without the prompt-engineering and layout complexity of sentence-level mapping in this release.
 - **Twenty decodes per rolling hour per browser.** Protects the free Gemini tier and communicates the limit clearly rather than silently throttling.
 - **Motion is a designed system.** A shared motion language and design tokens, not ad-hoc transitions per component.
-- **One signature visual moment.** The decode transition — dimming the source, drawing the amber line, and rising the cards — is the product's identity.
+- **One signature visual moment.** The decode transition Ã¢â‚¬â€ dimming the source, drawing the amber line, and rising the cards Ã¢â‚¬â€ is the product's identity.
 - **No generic chat.** Clarity is not an open-ended chatbot. It is a structured translation with a fixed contract.
 - **No accounts.** The local library gives the account-like behavior a user actually wants without the account infrastructure.
 - **No database required for local use.** Share is optional; the rest of the product runs fully on the user's machine.
@@ -378,7 +387,7 @@ Clarity could support custom audience profiles, sentence-level citations, side-b
 
 ## Open Questions
 
-- The exact maximum source length (planned as 20,000 characters) should be confirmed after verifying the selected Gemini model's context window. This does not block approval.
+- The exact maximum source length (planned as 60,000 characters) should be confirmed after verifying the selected Gemini model's context window. This does not block approval.
 - The exact layout of citation markers within result cards can be tuned during implementation as long as the markers remain unobtrusive and correctly scroll the source. This does not block approval.
 - Whether a server-side per-IP rate limit is needed beyond the browser budget depends on observed traffic after deployment. This does not block approval.
 - The exact concept map layout and node arrangement algorithm can be tuned during implementation as long as nodes remain draggable, edges remain visible, and graph failure is recoverable. This does not block approval.
